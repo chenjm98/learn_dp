@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>德州扑克 - 游戏大厅</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="/static/css/style.css?v=20">
+</head>
+<body>
+    <div class="lobby-container">
+        <header class="lobby-header">
+            <h1>TEXAS HOLD'EM</h1>
+            <p class="subtitle">小团队专属娱乐</p>
+        </header>
+
+        <div class="lobby-content">
+            <!-- 玩家设置 -->
+            <div class="card player-setup">
+                <h2>玩家信息</h2>
+                <div class="form-group">
+                    <label for="playerName">你的昵称</label>
+                    <input type="text" id="playerName" placeholder="输入昵称" maxlength="12">
+                </div>
+            </div>
+
+            <!-- 创建房间 -->
+            <div class="card create-room">
+                <h2>创建房间</h2>
+                <div class="form-group">
+                    <label for="roomName">房间名称</label>
+                    <input type="text" id="roomName" placeholder="给房间起个名字" maxlength="20">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="smallBlind">小盲注</label>
+                        <input type="number" id="smallBlind" value="5" min="1" max="100">
+                    </div>
+                    <div class="form-group">
+                        <label for="bigBlind">大盲注</label>
+                        <input type="number" id="bigBlind" value="10" min="2" max="200">
+                    </div>
+                    <div class="form-group">
+                        <label for="buyIn">买入筹码</label>
+                        <input type="number" id="buyIn" value="1000" min="100" max="10000" step="100">
+                    </div>
+                </div>
+                <button class="btn btn-primary" id="createRoomBtn">创建房间</button>
+            </div>
+
+            <!-- 加入房间 -->
+            <div class="card join-room">
+                <h2>加入房间</h2>
+                <div class="form-group">
+                    <label for="roomId">房间ID</label>
+                    <div class="input-with-btn">
+                        <input type="text" id="roomId" placeholder="输入房间ID">
+                        <button class="btn btn-secondary" id="joinRoomBtn">加入</button>
+                    </div>
+                </div>
+                <button class="btn btn-outline" id="refreshRoomsBtn">刷新房间列表</button>
+                <div class="room-list" id="roomList">
+                    <p class="empty-hint">暂无可用房间</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/lobby.js?v=18"></script>
+</body>
+</html>

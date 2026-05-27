@@ -1,0 +1,15 @@
+# 编译产物
+bin/
+server
+
+# 文档
+docs/
+
+# 开发工具
+.air.toml
+.git
+.gitignore
+.codebuddy
+
+# macOS
+.DS_Store

@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>德州扑克 - 牌桌</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="/static/css/style.css?v=32">
+</head>
+<body>
+    <div class="game-container">
+        <!-- 1. 顶部信息栏 -->
+        <div class="game-topbar">
+            <div class="room-info">
+                <div class="room-heading">
+                    <span class="room-label">牌桌房间</span>
+                    <span id="roomName">房间</span>
+                </div>
+                <span class="room-id" id="roomIdDisplay"></span>
+            </div>
+            <div class="game-phase" id="gamePhase">等待中</div>
+            <div class="topbar-actions">
+                <button class="btn btn-ghost btn-small ai-advisor-btn" id="aiAdvisorBtn" title="AI 顾问">🤖 AI</button>
+                <button class="btn btn-ghost btn-small" id="copyRoomIdBtn" title="复制房间ID">复制房号</button>
+                <button class="btn btn-ghost btn-small voice-btn" id="voiceBtn" title="语音通话">语音</button>
+                <button class="btn btn-ghost btn-small btn-danger-soft" id="leaveBtn" title="离开房间">离开</button>
+            </div>
+        </div>
+
+        <!-- 语音状态指示 (绝对定位) -->
+        <div class="voice-panel" id="voicePanel" style="display:none;">
+            <div class="voice-header">
+                <span>语音通话</span>
+                <button class="btn btn-small btn-secondary" id="voiceLeaveBtn">挂断</button>
+            </div>
+            <div class="voice-peers" id="voicePeers"></div>
+            <div class="voice-controls">
+                <button class="btn btn-small btn-secondary" id="muteMicBtn" title="静音">麦克风</button>
+            </div>
+        </div>
+
+        <!-- 2. 牌桌区域 (弹性铺满，容纳缩放画布) -->
+        <div class="table-area" id="tableArea">
+            <!-- 逻辑固定分辨率画布 (1200x600) -->
+            <div class="poker-table-wrapper" id="pokerTableWrapper">
+                
+                <div class="poker-table" id="pokerTable">
+                    <!-- 荷官形象 -->
+                    <div class="dealer-figure">
+                        <img src="/static/images/dealer.png" alt="Dealer">
+                    </div>
+
+                    <!-- 底池（支持多边池可视化） -->
+                    <div class="pot-area" id="potArea" style="display:none;">
+                        <div class="pot-display main-pot" id="potDisplay">
+                            <span class="pot-label">底池</span>
+                            <span class="pot-amount" id="potAmount">0</span>
+                        </div>
+                        <div class="side-pots-visual" id="sidePotsVisual"></div>
+                    </div>
+                    <!-- 公共牌 -->
+                    <div class="community-cards" id="communityCards"></div>
+                </div>
+
+                <!-- 玩家座位 (绝对定位在此层，覆盖在 poker-table 上方) -->
+                <div class="seats" id="seats"></div>
+
+                <!-- 摊牌与状态提示 (浮动在更上层，绝对不与座位重叠) -->
+                <div class="table-notice-layer" aria-live="polite">
+                    <div id="tableWaitHint" class="table-wait-hint" style="display:none;">
+                        等待其他玩家准备
+                        <div class="dot-loading"><span></span><span></span><span></span></div>
+                    </div>
+                    <div id="showdownInfoHost"></div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- 3. 底部控制区 (固定高度，永不挤压) -->
+        <div class="control-dock">
+            <!-- 操作区域 -->
+            <div class="action-area" id="actionArea">
+                <div class="my-hand" id="myHand"></div>
+                <div class="action-buttons" id="actionButtons"></div>
+                <div class="raise-control" id="raiseControl" style="display:none;">
+                    <div class="quick-raise-btns">
+                        <button class="btn btn-ghost btn-small" id="btnRaiseHalfPot">1/2 底池</button>
+                        <button class="btn btn-ghost btn-small" id="btnRaisePot">1 底池</button>
+                    </div>
+                    <div class="raise-main-control">
+                        <button class="btn btn-ghost btn-icon" id="raiseMinusBtn">-</button>
+                        <input type="range" id="raiseSlider" min="0" max="1000">
+                        <button class="btn btn-ghost btn-icon" id="raisePlusBtn">+</button>
+                        <div class="raise-input-wrapper">
+                            <span class="currency-symbol">$</span>
+                            <input type="number" id="raiseInput" min="0">
+                        </div>
+                        <button class="btn btn-warning raise-confirm-anim" id="raiseConfirmBtn">确认加注</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 准备/开始/下一局 栏 -->
+            <div class="bottom-bar" id="bottomBar">
+                <button class="btn btn-primary btn-large" id="readyBtn">准备</button>
+                <button class="btn btn-success btn-large" id="startBtn" style="display:none;">开始游戏</button>
+                <button class="btn btn-primary btn-large" id="nextRoundBtn" style="display:none;">下一局</button>
+            </div>
+        </div>
+
+        <!-- AI 顾问面板 -->
+        <div class="ai-panel" id="aiPanel" style="display:none;">
+            <div class="ai-panel-header">
+                <span class="ai-panel-title">🤖 AI 顾问</span>
+                <select class="ai-style-select" id="aiStyleSelect">
+                    <option value="0">🎯 均衡大师</option>
+                    <option value="1">🔥 压迫之王</option>
+                    <option value="2">🛡️ 稳如泰山</option>
+                    <option value="3">🎰 读心专家</option>
+                </select>
+                <button class="ai-panel-close" id="aiPanelClose">×</button>
+            </div>
+            <div class="ai-panel-body" id="aiPanelBody">
+                <div class="ai-waiting" id="aiWaiting">
+                    <div class="ai-waiting-icon">🃏</div>
+                    <div>等待发牌开始分析...</div>
+                </div>
+                <div class="ai-content" id="aiContent" style="display:none;">
+                    <!-- 手牌强度 -->
+                    <div class="ai-section">
+                        <div class="ai-section-label">手牌强度</div>
+                        <div class="ai-strength-ring">
+                            <svg viewBox="0 0 100 100" class="ai-ring-svg">
+                                <circle cx="50" cy="50" r="42" class="ai-ring-bg"/>
+                                <circle cx="50" cy="50" r="42" class="ai-ring-fill" id="aiStrengthRing"/>
+                            </svg>
+                            <div class="ai-ring-text">
+                                <span class="ai-ring-value" id="aiStrengthValue">0%</span>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- 胜率分析 -->
+                    <div class="ai-section">
+                        <div class="ai-section-label">📊 胜率分析</div>
+                        <div class="ai-winrate-bar">
+                            <div class="ai-bar-win" id="aiBarWin"></div>
+                            <div class="ai-bar-tie" id="aiBarTie"></div>
+                            <div class="ai-bar-lose" id="aiBarLose"></div>
+                        </div>
+                        <div class="ai-winrate-labels">
+                            <span class="ai-win-label" id="aiWinLabel">胜 0%</span>
+                            <span class="ai-tie-label" id="aiTieLabel">平 0%</span>
+                            <span class="ai-lose-label" id="aiLoseLabel">负 0%</span>
+                        </div>
+                    </div>
+                    <!-- 操作建议 -->
+                    <div class="ai-section">
+                        <div class="ai-section-label">🎯 操作建议</div>
+                        <div class="ai-advice-list" id="aiAdviceList"></div>
+                    </div>
+                    <!-- 建议摘要 -->
+                    <div class="ai-section">
+                        <div class="ai-summary" id="aiSummary"></div>
+                    </div>
+                    <!-- 对手范围 -->
+                    <div class="ai-section" id="aiOpponentSection" style="display:none;">
+                        <div class="ai-section-label">🔍 对手范围</div>
+                        <div class="ai-opponent-list" id="aiOpponentList"></div>
+                    </div>
+                    <!-- 快速数据 -->
+                    <div class="ai-section ai-quick-data">
+                        <div class="ai-data-row"><span>底池赔率</span><span id="aiPotOdds">-</span></div>
+                        <div class="ai-data-row"><span>需要胜率</span><span id="aiReqEquity">-</span></div>
+                        <div class="ai-data-row"><span>位置</span><span id="aiPosition">-</span></div>
+                    </div>
+                </div>
+                <div class="ai-loading" id="aiLoading" style="display:none;">
+                    <div class="ai-loading-spinner"></div>
+                    <span>🧮 分析中...</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 机器人管理弹窗 -->
+        <div class="bot-overlay" id="botOverlay" style="display:none;">
+            <div class="bot-modal">
+                <div class="bot-modal-title">🤖 添加 AI 对手</div>
+                <div class="bot-modal-desc">选择一个 AI 风格加入牌桌</div>
+                <div class="bot-style-cards">
+                    <div class="bot-style-card" data-style="0">
+                        <div class="bot-style-icon">🦅</div>
+                        <div class="bot-style-name">紧凶型 (TAG)</div>
+                        <div class="bot-style-desc">只玩强牌，一旦出手就大力加注</div>
+                    </div>
+                    <div class="bot-style-card" data-style="1">
+                        <div class="bot-style-icon">🐺</div>
+                        <div class="bot-style-name">松凶型 (LAG)</div>
+                        <div class="bot-style-desc">玩牌范围宽，频繁加注施压</div>
+                    </div>
+                    <div class="bot-style-card" data-style="2">
+                        <div class="bot-style-icon">🐢</div>
+                        <div class="bot-style-name">紧被动型 (TP)</div>
+                        <div class="bot-style-desc">只玩好牌，以跟注为主</div>
+                    </div>
+                </div>
+                <button class="btn btn-ghost btn-small" id="botModalClose">关闭</button>
+            </div>
+        </div>
+
+        <!-- 聊天 -->
+        <div class="chat-panel" id="chatPanel">
+            <div class="chat-toggle" id="chatToggle">聊天</div>
+            <div class="chat-content" id="chatContent" style="display:none;">
+                <div class="chat-messages" id="chatMessages"></div>
+                <div class="chat-toolbars" id="chatToolbars" style="display:none;">
+                    <div class="emoji-picker picker-container" id="emojiPicker" style="display:none;">
+                        <div class="emoji-grid">
+                            <span>😀</span><span>😂</span><span>😎</span><span>😍</span><span>🤔</span><span>😭</span><span>😡</span><span>👍</span><span>👏</span><span>🔥</span><span>💰</span><span>🃏</span>
+                        </div>
+                    </div>
+                    <div class="quick-messages picker-container" id="quickMessages" style="display:none;">
+                        <div class="quick-msg-item">快点吧，我等到花儿都谢了</div>
+                        <div class="quick-msg-item">风水轮流转，底裤输光光</div>
+                        <div class="quick-msg-item">搏一搏，单车变摩托</div>
+                        <div class="quick-msg-item">稳住，我们能赢</div>
+                        <div class="quick-msg-item">全下！</div>
+                    </div>
+                </div>
+                <div class="chat-input-area">
+                    <button class="btn-icon" id="emojiToggleBtn" title="表情">😀</button>
+                    <button class="btn-icon" id="quickMsgToggleBtn" title="快捷消息">💬</button>
+                    <input type="text" id="chatInput" placeholder="发送消息..." maxlength="100">
+                    <button class="btn btn-small btn-primary" id="chatSendBtn">发送</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 动作提示 Toast -->
+        <div class="action-toast" id="actionToast" style="display:none;"></div>
+        
+        <!-- 买入弹窗 -->
+        <div class="buyin-overlay" id="buyinOverlay" style="display:none;">
+            <div class="buyin-modal">
+                <div class="buyin-title">💰 筹码买入</div>
+                <div class="buyin-info">你的筹码已耗尽，买入筹码继续游戏</div>
+                <div class="buyin-stats" id="buyinStats"></div>
+                <div class="buyin-amount-control">
+                    <label>买入金额</label>
+                    <div class="buyin-presets" id="buyinPresets"></div>
+                    <div class="buyin-custom">
+                        <input type="number" id="buyinAmount" min="1" placeholder="输入金额">
+                    </div>
+                </div>
+                <div class="buyin-actions">
+                    <button class="btn btn-primary btn-large" id="buyinConfirmBtn">确认买入</button>
+                    <button class="btn btn-ghost btn-small" id="buyinCancelBtn">暂不买入</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 摊牌全屏层 (如果有需要的话，目前保留之前的逻辑框架) -->
+        <div id="showdownOverlayHost"></div>
+    </div>
+
+    <script src="/static/js/game.js?v=32"></script>
+    <script src="/static/js/voice.js"></script>
+</body>
+</html>
